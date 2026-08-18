@@ -50,6 +50,11 @@ for d in (UPLOAD_DIR, PHOTO_DIR, INBOX_DIR, BACKUP_DIR, CACHE_DIR, HANDOVER_DIR)
 SYSTEM_WORKSPACE = "default"
 SERVER_VERSION = "2.0.1"
 
+# Forward references for static AST scanners (Vercel / WSGI)
+app = None
+handler = None
+application = None
+
 _reprocess_lock = threading.Lock()
 _reprocess_thread: threading.Thread | None = None
 

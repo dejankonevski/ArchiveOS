@@ -8621,7 +8621,95 @@ def main() -> None:
         server.server_close()
 
 
-handler = ArchiveOSHandler
+class WSGIResponseAdapter:
+    def __init__(self, environ, start_response):
+        self.environ = environ
+        self.start_response_func = start_response
+        self.status_code = 200
+        self.headers_list = []
+        self.wfile = io.BytesIO()
+
+        method = environ.get("REQUEST_METHOD", "GET").upper()
+        path = environ.get("PATH_INFO", "/")
+        query = environ.get("QUERY_STRING", "")
+        if query:
+            path = f"{path}?{query}"
+
+        body_input = environ.get("wsgi.input", io.BytesIO()).read()
+        self.rfile = io.BytesIO(body_input)
+
+        headers_dict = {}
+        for k, v in environ.items():
+            if k.startswith("HTTP_"):
+                h_name = k[5:].replace("_", "-").title()
+                headers_dict[h_name] = str(v)
+            elif k in ("CONTENT_TYPE", "CONTENT_LENGTH"):
+                h_name = k.replace("_", "-").title()
+                headers_dict[h_name] = str(v)
+
+        self.headers = headers_dict
+        self.command = method
+        self.path = path
+        self.request_version = "HTTP/1.1"
+
+    def send_response(self, code, message=None):
+        self.status_code = code
+
+    def send_header(self, keyword, value):
+        self.headers_list.append((str(keyword), str(value)))
+
+    def end_headers(self):
+        pass
+
+    def send_error(self, code, message=None, explain=None):
+        self.status_code = code
+        self.send_header("Content-Type", "text/plain")
+        self.end_headers()
+        self.wfile.write((message or f"Error {code}").encode("utf-8"))
+
+
+class WSGIArchiveOSHandler(ArchiveOSHandler):
+    def __init__(self, environ, start_response):
+        self.adapter = WSGIResponseAdapter(environ, start_response)
+        self.rfile = self.adapter.rfile
+        self.wfile = self.adapter.wfile
+        self.headers = self.adapter.headers
+        self.command = self.adapter.command
+        self.path = self.adapter.path
+        self.request_version = self.adapter.request_version
+
+    def send_response(self, code, message=None):
+        self.adapter.send_response(code, message)
+
+    def send_header(self, keyword, value):
+        self.adapter.send_header(keyword, value)
+
+    def end_headers(self):
+        self.adapter.end_headers()
+
+    def send_error(self, code, message=None, explain=None):
+        self.adapter.send_error(code, message, explain)
+
+    def log_message(self, format: str, *args) -> None:
+        return
+
+
+def app(environ, start_response):
+    init_db()
+    handler_obj = WSGIArchiveOSHandler(environ, start_response)
+    method_name = f"do_{handler_obj.command}"
+    if hasattr(handler_obj, method_name):
+        getattr(handler_obj, method_name)()
+    else:
+        handler_obj.send_error(501, f"Unsupported method ({handler_obj.command})")
+
+    status_str = f"{handler_obj.adapter.status_code} OK"
+    start_response(status_str, handler_obj.adapter.headers_list)
+    return [handler_obj.wfile.getvalue()]
+
+
+handler = app
+application = app
 
 if __name__ == "__main__":
     main()

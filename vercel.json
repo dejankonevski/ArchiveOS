@@ -1,47 +1,16 @@
 {
-  "version": 2,
-  "builds": [
+  "rewrites": [
     {
-      "src": "server.py",
-      "use": "@vercel/python"
+      "source": "/api/(.*)",
+      "destination": "/api/index.py"
     },
     {
-      "src": "index.html",
-      "use": "@vercel/static"
+      "source": "/photos/(.*)",
+      "destination": "/api/index.py"
     },
     {
-      "src": "app.js",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "styles.css",
-      "use": "@vercel/static"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "server.py"
-    },
-    {
-      "src": "/data/(.*)",
-      "dest": "server.py"
-    },
-    {
-      "src": "/photos/(.*)",
-      "dest": "server.py"
-    },
-    {
-      "src": "/app.js",
-      "dest": "app.js"
-    },
-    {
-      "src": "/styles.css",
-      "dest": "styles.css"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "index.html"
+      "source": "/data/(.*)",
+      "destination": "/api/index.py"
     }
   ]
 }

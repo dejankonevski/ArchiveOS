@@ -1,0 +1,11 @@
+data/
+data/*
+*.db
+*.sqlite3
+*.bak
+*.corrupt-*
+tests/
+ocr.m
+ocr.swift
+tmp/
+.git

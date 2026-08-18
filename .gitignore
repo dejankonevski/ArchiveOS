@@ -8,10 +8,13 @@ __pycache__/
 *.pyo
 *.pyd
 
+# Heavy uploads & local data
+data/
+data/*
+archiveos.db
+archiveos.sqlite3
+
 # Temporary / Backups
 *.bak
 *.corrupt-*
 tmp/
-
-# Local databases
-# archiveos.db

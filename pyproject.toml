@@ -1,0 +1,6 @@
+[project]
+name = "archiveos"
+version = "2.0.1"
+description = "ArchiveOS personal ERP for home documents, family records, and bills"
+requires-python = ">=3.9"
+dependencies = []

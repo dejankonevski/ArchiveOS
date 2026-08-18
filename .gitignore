@@ -1,0 +1,17 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Temporary / Backups
+*.bak
+*.corrupt-*
+tmp/
+
+# Local databases
+# archiveos.db

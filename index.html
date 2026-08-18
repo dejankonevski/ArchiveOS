@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ArchiveOS</title>
+    <meta name="description" content="ArchiveOS is a personal ERP for home documents, family records, bills, and household assets." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css?v=20260728_v200" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="./app.js?v=20260728_v201"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-mark">AO</div>
+          <div>
+            <div class="brand-name">ArchiveOS</div>
+            <div class="brand-subtitle">Family OS · Local & private</div>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Primary">
+          <button class="nav-item active" data-view="dashboard"><span class="nav-icon" aria-hidden="true">▦</span><span data-i18n="nav_dashboard">Dashboard</span></button>
+          <button class="nav-item" data-view="documents"><span class="nav-icon" aria-hidden="true">▰</span><span data-i18n="nav_documents">Documents</span><span class="nav-badge" id="documentInboxBadge" hidden>0</span><span class="nav-badge duplicate-nav-badge" id="documentDuplicateBadge" hidden>0</span></button>
+          <button class="nav-item" data-view="family"><span class="nav-icon" aria-hidden="true">♟</span><span data-i18n="nav_family_vault">Family Vault</span></button>
+          <button class="nav-item" data-view="passports"><span class="nav-icon" aria-hidden="true">▣</span><span data-i18n="nav_passports">Passports & ID</span></button>
+          <button class="nav-item" data-view="assets"><span class="nav-icon" aria-hidden="true">◇</span><span data-i18n="nav_assets">Assets & Warranties</span></button>
+          <button class="nav-item" data-view="bills"><span class="nav-icon" aria-hidden="true">▤</span><span data-i18n="nav_bills">Bills</span></button>
+          <button class="nav-item" data-view="timeline"><span class="nav-icon" aria-hidden="true">●</span><span data-i18n="nav_timeline">Timeline & Milestones</span></button>
+          <button class="nav-item nav-item-emergency" data-view="emergency"><span class="nav-icon" aria-hidden="true">△</span><span data-i18n="nav_emergency">Emergency Handover</span></button>
+          <button class="nav-item" data-view="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span data-i18n="nav_settings">Settings</span></button>
+        </nav>
+
+        <div class="sidebar-storage-card" tabindex="0">
+          <div class="sidebar-storage-head">
+            <span class="storage-status-dot" aria-hidden="true"></span>
+            <strong data-i18n="storage_sqlite_local">SQLite Local</strong>
+          </div>
+          <div class="sidebar-value" data-i18n="storage_vault_name">Personal Archive</div>
+          <div class="sidebar-storage-row"><span data-i18n="storage_used">Storage used</span><strong id="sidebarStorageUsed">0 MB</strong></div>
+          <div class="storage-tooltip" role="tooltip">
+            <code>data/archiveos.sqlite3</code>
+            <button type="button" class="secondary-button" id="backupDatabaseButton" data-i18n="backup_database">Backup Database</button>
+          </div>
+        </div>
+      </aside>
+      <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close navigation" hidden></button>
+
+      <main class="main">
+        <div class="connection-banner" id="connectionBanner" role="status" aria-live="polite" hidden>
+          <div>
+            <strong>ArchiveOS server is unavailable</strong>
+            <span id="connectionMessage">The local database could not be reached.</span>
+          </div>
+          <div class="connection-actions">
+            <button class="secondary-button" id="retryConnectionButton" type="button">Retry connection</button>
+            <a class="primary-button" href="http://127.0.0.1:8000/">Open live app</a>
+          </div>
+        </div>
+
+        <header class="topbar">
+          <button class="mobile-menu-button" id="mobileMenuButton" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">☰</button>
+          <div class="title-group">
+            <div style="font-size: 1.35rem; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 8px;">
+              <span>ArchiveOS</span>
+            </div>
+            <p style="margin: 0; font-size: 0.8rem;" class="muted">Home Documentation System</p>
+          </div>
+          <div class="hero-search-wrapper">
+            <div class="hero-search-bar">
+              <span class="search-icon">🔍</span>
+              <input id="globalSearch" type="search" placeholder="Search family member, bills, documents, year, month..." autocomplete="off" aria-controls="globalSearchResults" aria-expanded="false" />
+              <kbd class="search-shortcut">⌘K</kbd>
+            </div>
+            <div class="global-search-results" id="globalSearchResults" role="listbox" aria-label="Archive search results" hidden></div>
+          </div>
+          <div class="topbar-actions" style="display: flex; align-items: center; gap: 10px;">
+            <select id="globalLangSelect" class="lang-selector" style="padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 0.82rem; border: 1px solid var(--border); background: var(--panel); color: var(--navy); cursor: pointer; outline: none;">
+              <option value="en">🇬🇧 English</option>
+              <option value="mk">🇲🇰 Македонски</option>
+              <option value="el">🇬🇷 Ελληνικά</option>
+              <option value="sq">🇦🇱 Shqip</option>
+              <option value="de">🇩🇪 Deutsch</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="fr">🇫🇷 Français</option>
+            </select>
+            <button class="theme-toggle-button" id="themeToggleBtn" type="button" title="Toggle dark/light theme">
+              <span id="themeToggleIcon">🌙</span> <span id="themeToggleLabel">Dark</span>
+            </button>
+            <button class="primary-button" id="uploadDocButton" data-i18n="btn_upload_batch">+ Upload Batch</button>
+          </div>
+        </header>
+
+        <section class="view active dashboard-v4" id="dashboardView">
+          <section class="dashboard-v4-hero">
+            <div class="dashboard-v4-hero-copy">
+              <div class="eyebrow">ArchiveOS command center</div>
+              <h2>Your family archive, under control.</h2>
+              <p>Monitor what matters, act on urgent records, and move directly into documents, people, homes, or emergency access.</p>
+              <div class="dashboard-v4-status-line">
+                <span><i></i><strong id="dashboardTodaySummary">Loading household status…</strong></span>
+                <span id="dashboardTodayDate">Today</span>
+              </div>
+            </div>
+            <div class="dashboard-v4-hero-actions">
+              <button type="button" class="primary-button" id="dashboardUploadBatchBtn"><span>⇧</span> Upload records</button>
+              <button type="button" class="secondary-button" id="dashboardAddBillBtn"><span>＋</span> Add bill</button>
+              <button type="button" class="dashboard-v4-emergency" id="dashboardEmergencyBtn"><span>△</span> Emergency handover</button>
+            </div>
+          </section>
+
+          <section class="dashboard-v4-kpis" aria-label="Household overview">
+            <button type="button" data-dashboard-view="documents">
+              <span class="dashboard-v4-kpi-icon documents">▤</span>
+              <span><small>Archive</small><strong id="dashboardOverviewDocs">0</strong><em>documents indexed</em></span>
+              <b>→</b>
+            </button>
+            <button type="button" data-dashboard-view="family">
+              <span class="dashboard-v4-kpi-icon family">♧</span>
+              <span><small>Household</small><strong id="dashboardOverviewFamily">0</strong><em>family profiles</em></span>
+              <b>→</b>
+            </button>
+            <button type="button" data-dashboard-view="bills">
+              <span class="dashboard-v4-kpi-icon homes">⌂</span>
+              <span><small>Homes</small><strong id="dashboardOverviewHomes">0</strong><em>units tracked</em></span>
+              <b>→</b>
+            </button>
+            <button type="button" class="attention" data-dashboard-view="dashboard">
+              <span class="dashboard-v4-kpi-icon attention">!</span>
+              <span><small>Action queue</small><strong id="dashboardOverviewAlerts">0</strong><em>items need review</em></span>
+              <b>↓</b>
+            </button>
+          </section>
+
+          <div class="dashboard-v4-grid">
+            <section class="dashboard-v4-card dashboard-v4-priority">
+              <div class="dashboard-v4-card-head">
+                <div><span class="eyebrow">01 · Priority inbox</span><h3>What needs attention now</h3><p>Time-sensitive records and unpaid household items, ordered by urgency.</p></div>
+                <span class="dashboard-v4-count" id="dashboardAlertCount">0</span>
+              </div>
+              <div class="alert-center-list" id="dashboardAlertCenter"></div>
+            </section>
+
+            <section class="dashboard-v4-card dashboard-v4-capture">
+              <div class="dashboard-v4-card-head">
+                <div><span class="eyebrow">01 · Quick capture</span><h3>Add to the archive</h3><p>Drop scans, PDFs, photos, or screenshots.</p></div>
+              </div>
+              <label class="dashboard-v4-dropzone" id="dashboardDropzone">
+                <input id="dashboardBatchInput" type="file" accept=".pdf,.png,.jpg,.jpeg,.heic,.tif,.tiff,.webp" multiple />
+                <span aria-hidden="true">⇧</span>
+                <strong>Drop family records here</strong>
+                <small>PDF, PNG, JPG, HEIC · up to 50MB each</small>
+              </label>
+              <div class="dashboard-v4-capture-actions">
+                <button type="button" class="secondary-button" id="dashboardCameraScanBtn">Scan with camera</button>
+                <button type="button" class="ghost-button" data-dashboard-view="documents">Open document library →</button>
+              </div>
+              <div class="mini-upload-queue" id="dashboardIngestMiniQueue"></div>
+            </section>
+
+            <section class="dashboard-v4-card dashboard-v4-homes">
+              <div class="dashboard-v4-card-head">
+                <div><span class="eyebrow">02 · Homes & utilities</span><h3>Household costs by home</h3><p>Compare every property, month, bill category, cost, and usage reading in one clear view.</p></div>
+                <button type="button" class="ghost-button" data-dashboard-view="bills">Open bills →</button>
+              </div>
+              <div id="dashboardUnitAnalytics" class="dashboard-unit-analytics"></div>
+            </section>
+
+            <section class="dashboard-v4-card dashboard-v4-family">
+              <div class="dashboard-v4-card-head">
+                <div><span class="eyebrow">03 · Family vault</span><h3>People in your archive</h3><p>Profiles, identity records, and linked history.</p></div>
+                <button type="button" class="ghost-button" data-dashboard-view="family">View all →</button>
+              </div>
+              <div class="dashboard-family-list" id="dashboardFamilySpotlight"></div>
+              <button type="button" class="dashboard-v4-family-add" id="dashboardAddIdentityBtn">＋ Add identity document</button>
+            </section>
+
+            <section class="dashboard-v4-card dashboard-v4-intelligence">
+              <div class="dashboard-v4-card-head">
+                <div><span class="eyebrow">04 · Archive intelligence</span><h3>Data quality & AI readiness</h3><p>How complete and searchable your archive is.</p></div>
+                <button type="button" class="ghost-button" data-dashboard-view="settings">Review settings →</button>
+              </div>
+              <div id="dashboardArchiveIntelligence"></div>
+            </section>
+
+            <section class="dashboard-v4-card dashboard-v4-recent">
+              <div class="dashboard-v4-card-head">
+                <div><span class="eyebrow">05 · Recent records</span><h3>Latest archive activity</h3><p>The newest documents and household updates.</p></div>
+                <button type="button" class="ghost-button" data-dashboard-view="timeline">Open timeline →</button>
+              </div>
+              <div id="dashboardRecentRecords"></div>
+            </section>
+          </div>
+
+          <footer class="dashboard-v4-footer">
+            <span><i></i><strong>SQLite Local</strong> · private on this device</span>
+            <span><strong id="dashTotalFilesCount">0</strong> indexed files</span>
+            <span><strong id="storedFilesCount">0 MB</strong> database</span>
+            <span id="dashboardOcrHealth">OCR ready</span>
+            <button type="button" data-dashboard-view="settings">System control center →</button>
+          </footer>
+        </section>
+
+        <section class="view" id="documentsView">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Documents</div>
+            </div>
+          </div>
+
+          <div class="panel" style="width: 100%;">
+            <div class="panel-head">
+              <div>
+                <h3>Document library</h3>
+                <p class="muted">Track originals, categories, people, and file status.</p>
+              </div>
+              <div class="topbar-actions">
+                <button class="primary-button" id="openUploadWorkspaceBtn">+ Add New Document</button>
+              </div>
+            </div>
+            <div class="duplicate-documents-alert" id="duplicateDocumentsAlert" role="alert" aria-live="polite" hidden>
+              <span class="duplicate-alert-icon" aria-hidden="true">⚠</span>
+              <div class="duplicate-alert-copy">
+                <strong id="duplicateDocumentsAlertTitle">Duplicates found</strong>
+                <span>ArchiveOS kept the original and marked the extra copies. Review them before deleting anything.</span>
+              </div>
+              <button type="button" class="secondary-button" id="reviewDuplicateDocsBtn">Review duplicates</button>
+            </div>
+            <div class="doc-filter-toolbar" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px 16px; background: var(--panel-soft); border-radius: 10px; border: 1px solid var(--border);">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;" id="docCategoryFilterPills">
+                <span style="font-size: 0.85rem; font-weight: 700; color: var(--navy); margin-right: 4px;">Category:</span>
+                <button type="button" class="filter-pill active" data-category="all">All</button>
+                <button type="button" class="filter-pill" data-category="civil">Civil</button>
+                <button type="button" class="filter-pill" data-category="identity">Identity</button>
+                <button type="button" class="filter-pill" data-category="financial">Financial</button>
+                <button type="button" class="filter-pill" data-category="medical">Medical</button>
+                <button type="button" class="filter-pill" data-category="home">Home</button>
+                <button type="button" class="filter-pill" data-category="insurance">Insurance</button>
+                <button type="button" class="filter-pill" data-category="auto">Auto</button>
+                <button type="button" class="filter-pill" data-category="education">Education</button>
+                <button type="button" class="filter-pill" data-category="legal">Legal</button>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-size: 0.85rem; font-weight: 600; color: var(--muted);">Type:</span>
+                  <select id="docTypeFilterSelect" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 0.85rem;">
+                    <option value="all">All Document Types</option>
+                    <option value="birth_certificate">Birth Certificate</option>
+                    <option value="marriage_certificate">Marriage Certificate</option>
+                    <option value="death_certificate">Death Certificate</option>
+                    <option value="identity_card">Identity Card</option>
+                    <option value="passport">Passport</option>
+                    <option value="citizenship_record">Citizenship Record</option>
+                    <option value="utility_bill">Utility Bill</option>
+                    <option value="invoice">Invoice</option>
+                    <option value="tax_document">Tax Document</option>
+                    <option value="lease_agreement">Lease Agreement</option>
+                    <option value="insurance_policy">Insurance Policy</option>
+                    <option value="warranty">Warranty</option>
+                    <option value="contract">Contract</option>
+                    <option value="receipt">Receipt</option>
+                  </select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-size: 0.85rem; font-weight: 600; color: var(--muted);">Show:</span>
+                  <select id="docLimitSelect" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 0.85rem; font-weight: 600;">
+                    <option value="10">10 per batch</option>
+                    <option value="20">20 per batch</option>
+                    <option value="50" selected>50 per batch</option>
+                    <option value="100">100 per batch</option>
+                    <option value="all">All documents</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table documents-table">
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Issue date</th>
+                    <th>People</th>
+                    <th>File</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="documentsTable"></tbody>
+              </table>
+            </div>
+            <div class="pagination-footer" id="documentsPagination"></div>
+          </div>
+        </section>
+
+
+
+        <section class="view" id="familyView">
+          <div class="section-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
+            <div>
+              <div class="eyebrow" data-i18n="nav_family">Family Vault</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <!-- View Mode Toggle -->
+              <div class="pill-toggle-group" style="display: flex; background: var(--panel-soft); padding: 4px; border-radius: 20px; border: 1px solid var(--border);">
+                <button type="button" class="filter-pill active" id="familyViewModeTreeBtn" style="padding: 6px 14px; font-size: 0.82rem; font-weight: 700; border-radius: 16px;">🌳 Tree Split View</button>
+                <button type="button" class="filter-pill" id="familyViewModeGridBtn" style="padding: 6px 14px; font-size: 0.82rem; font-weight: 700; border-radius: 16px;">📱 Grid Directory</button>
+              </div>
+              <button type="button" class="primary-button" id="topAddFamilyBtn" style="font-size: 0.9rem; padding: 8px 16px; font-weight: 700; box-shadow: 0 4px 14px rgba(99, 91, 255, 0.25);">➕ Add Member</button>
+            </div>
+          </div>
+
+          <!-- Tree Split View Mode (Default) -->
+          <div id="familyTreeSplitContainer" style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start;">
+            <!-- Left Side (60% width): Interactive Tree Visualizer -->
+            <div class="panel" style="padding: 24px; border-radius: 16px; position: relative; overflow: hidden; box-shadow: var(--shadow);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h3 style="margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
+                  <span>🌳</span> Interactive Family Hierarchy Tree
+                </h3>
+                <span class="muted" style="font-size: 0.78rem;">Click any node to inspect profile</span>
+              </div>
+              <div id="familyTreeVisualizer" style="overflow-x: auto; padding: 10px 0; text-align: center;"></div>
+            </div>
+
+            <!-- Right Side (40% width): Member Context Panel -->
+            <div class="panel" id="memberContextPanel" style="padding: 24px; border-radius: 16px; position: sticky; top: 80px; box-shadow: var(--shadow);">
+              <div id="memberContextContent">
+                <div class="empty-state" style="padding: 30px 20px; text-align: center;">
+                  <div style="font-size: 2.5rem; margin-bottom: 8px;">👥</div>
+                  <strong style="color: var(--navy);">Select a Family Member</strong>
+                  <p class="muted" style="font-size: 0.83rem; margin-top: 4px;">Click any member node in the tree to inspect profile details, linked documents, passport health status, and quick actions.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grid Directory Mode (Full Width, Hidden by default) -->
+          <div id="familyGridContainer" hidden style="margin-top: 10px;">
+            <section class="panel" style="border-radius: 16px; padding: 24px;">
+              <div class="panel-head" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                <div>
+                  <h3 style="margin: 0 0 2px 0; font-size: 1.1rem;">Family Directory</h3>
+                  <p class="muted" style="margin: 0; font-size: 0.85rem;">Full list of family member profiles and linked records.</p>
+                </div>
+                <button type="button" class="primary-button" id="newFamilyHeaderBtn" style="font-weight: 700;">➕ Add Family Member</button>
+              </div>
+              <div class="member-grid" id="memberGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- Lifetime Timeline View -->
+        <section class="view" id="timelineView">
+          <div class="view-header" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+            <div>
+              <span class="muted" style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;" data-i18n="timeline_family_intelligence">Family Intelligence</span>
+              <h2 style="margin: 4px 0 0 0; font-size: 1.5rem; font-weight: 800;" data-i18n="timeline_header">📈 Lifetime Timeline</h2>
+              <p class="muted" style="margin: 4px 0 0 0; font-size: 0.85rem;" data-i18n="timeline_intro">Each family member’s timeline is built automatically from their linked documents.</p>
+            </div>
+            <button type="button" class="primary-button" id="addMilestoneBtn" style="font-weight: 700;" data-i18n="timeline_add_manual">➕ Add Manual Milestone</button>
+          </div>
+          <div class="timeline-layout">
+            <aside class="timeline-members-panel">
+              <div class="timeline-panel-heading" data-i18n="timeline_family_members">Family members</div>
+              <div id="timelineMemberList" class="timeline-member-list"></div>
+            </aside>
+            <main class="timeline-detail-panel">
+              <div id="timelineMemberSummary" class="timeline-member-summary"></div>
+              <div id="timelineContainer" class="document-timeline"></div>
+              <div id="manualTimelineEvents" class="manual-timeline-events"></div>
+            </main>
+          </div>
+        </section>
+
+        <section class="view" id="emergencyView">
+          <div class="view-header emergency-view-header">
+            <div>
+              <span class="eyebrow" data-i18n="emergency_private_vault">Recipient-scoped private vault</span>
+              <h2 data-i18n="nav_emergency">Emergency Handover</h2>
+              <p class="muted" data-i18n="emergency_intro">Create an encrypted, time-limited household package for a trusted family member or legal proxy.</p>
+            </div>
+          </div>
+          <div class="emergency-hero">
+            <div class="emergency-hero-mark" aria-hidden="true">🛡️</div>
+            <div class="emergency-hero-copy">
+              <div class="emergency-hero-topline"><strong>Ready when your household needs it</strong><span class="security-pill">🔒 AES-256 encrypted</span></div>
+              <p>Choose exactly what a trusted person can access. The package stays local and can be revoked immediately.</p>
+            </div>
+            <div class="emergency-hero-facts"><span><strong>Local-only</strong> storage</span><span><strong>Time-limited</strong> access</span></div>
+          </div>
+          <div class="emergency-layout">
+            <form class="panel emergency-form" id="emergencyHandoverForm">
+              <div class="emergency-section-title"><span>01</span><div><strong>Choose a recipient</strong><small>Only this person will be listed in the handover audit.</small></div></div>
+              <label class="emergency-field"><span data-i18n="emergency_recipient">Authorized recipient</span><select name="recipient_id" id="emergencyRecipientSelect" required></select></label>
+              <div id="emergencyRecipientPreview" class="emergency-recipient-preview"><span class="emergency-preview-avatar">?</span><span><strong>Select a family member</strong><small>Recipient details will appear here.</small></span></div>
+              <fieldset class="emergency-scope-fieldset">
+                <legend><span>02</span><span><strong data-i18n="emergency_scope">Authorized records</strong><small>Select the categories to include.</small></span><b id="emergencyScopeSummary">3 selected</b></legend>
+                <label class="emergency-scope-option"><input type="checkbox" name="scope" value="documents" checked /><span class="emergency-scope-icon">📄</span><span><strong data-i18n="nav_documents">Documents</strong><small id="emergencyCountDocuments">0 records</small></span><span class="scope-check">✓</span></label>
+                <label class="emergency-scope-option"><input type="checkbox" name="scope" value="assets" checked /><span class="emergency-scope-icon">🏠</span><span><strong data-i18n="nav_assets">Assets & Warranties</strong><small id="emergencyCountAssets">0 records</small></span><span class="scope-check">✓</span></label>
+                <label class="emergency-scope-option"><input type="checkbox" name="scope" value="bills" /><span class="emergency-scope-icon">🧾</span><span><strong data-i18n="nav_bills">Bills</strong><small id="emergencyCountBills">0 records</small></span><span class="scope-check">✓</span></label>
+                <label class="emergency-scope-option"><input type="checkbox" name="scope" value="family" checked /><span class="emergency-scope-icon">👨‍👩‍👧</span><span><strong data-i18n="nav_family_vault">Family Vault</strong><small id="emergencyCountFamily">0 profiles</small></span><span class="scope-check">✓</span></label>
+              </fieldset>
+              <div class="emergency-section-title"><span>03</span><div><strong>Protect the package</strong><small>Set a password and automatic access expiry.</small></div></div>
+              <div class="emergency-security-fields"><label class="emergency-field"><span data-i18n="emergency_password">Encryption password</span><input id="emergencyPasswordInput" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters" /><small>Keep this password separate from the downloaded vault.</small></label><label class="emergency-field"><span data-i18n="emergency_expiry">Access expires</span><select id="emergencyExpirySelect" name="expires_hours"><option value="24">24 hours</option><option value="48">48 hours</option><option value="168">7 days</option></select></label></div>
+              <button type="submit" class="emergency-button" id="emergencyGenerateButton" data-i18n="emergency_generate"><span>🔐</span> Generate Encrypted Vault</button>
+              <p class="form-status" id="emergencyHandoverStatus" role="status"></p>
+            </form>
+            <section class="panel emergency-packages-panel">
+              <div class="emergency-packages-heading"><div><div class="eyebrow" data-i18n="lbl_audit_feed">Audit feed</div><h3 data-i18n="emergency_packages">Handover packages</h3><p>Every creation, access attempt, and revocation is recorded here.</p></div><span id="emergencyPackageCount" class="emergency-count-badge">0 packages</span></div>
+              <div id="emergencyPackagePreview" class="emergency-package-preview"></div>
+              <div id="emergencyPackageList" class="handover-package-list"></div>
+              <div class="emergency-audit-note"><span>✓</span><div><strong>Privacy by design</strong><small>Files are packaged locally. No recipient link is sent automatically.</small></div></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="passportsView">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Identity</div>
+              <h2>Passports & ID Cards</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Member</th>
+                  <th>Number</th>
+                  <th>Issue Date</th>
+                  <th>Expires</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="passportsTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="billsView">
+          <div class="bills-redesign">
+            <header class="bills-redesign-hero">
+              <div>
+                <span class="eyebrow">Household finance</span>
+                <h2>Household bills</h2>
+                <p class="muted">See what every home costs this month, compare recent months, and review utility usage without opening the full ledger.</p>
+              </div>
+              <div class="bills-redesign-actions">
+                <button type="button" class="secondary-button" id="brManageHomesBtn">⚙ Manage homes</button>
+                <button type="button" class="primary-button" id="brAddBillBtn">＋ Add bill</button>
+              </div>
+            </header>
+
+            <div class="bills-hero-summary">
+              <span><small>Current month</small><strong id="brBillsSpend">0 MKD</strong></span>
+              <span><small>Homes tracked</small><strong id="brBillsHomes">0</strong></span>
+              <span><small>Bills recorded</small><strong id="brBillsRecorded">0</strong></span>
+            </div>
+
+            <div class="bills-primary-grid">
+              <section class="bill-card bill-upload-card">
+                <div class="bill-card-heading"><div><span class="bill-step">01</span><div><h3>Add bills</h3><p>Drop several PDFs or screenshots. OCR assigns provider, cost, month, usage, and home.</p></div></div><span class="bill-card-symbol">⌁</span></div>
+                <form id="brBillUploadForm" class="bill-upload-form">
+                  <label class="bill-file-drop"><input type="file" name="file" id="brBillFileInput" accept=".pdf,.png,.jpg,.jpeg,.heic,.tif,.tiff,.webp" multiple required><span>＋ Drop single or multiple bills<br><small>PDFs or screenshots · Batch OCR</small></span></label>
+                  <label><span>Assign to home</span><select name="apartment_id" id="brBillApartmentSelect"></select></label>
+                  <button type="submit" class="primary-button" id="brBillUploadBtn">Extract & review</button>
+                  <div id="brBillProgressWrap" class="bill-progress-wrap" hidden style="margin-top: 12px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; color: var(--navy); margin-bottom: 6px;">
+                      <span id="brBillProgressText">🔍 Processing OCR...</span>
+                      <span id="brBillProgressPercent">0%</span>
+                    </div>
+                    <div style="width: 100%; height: 8px; background: rgba(0,0,0,0.08); border-radius: 10px; overflow: hidden;">
+                      <div id="brBillProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width 0.3s ease; border-radius: 10px;"></div>
+                    </div>
+                  </div>
+                  <div id="brBillUploadStatus" class="bill-form-status" role="status"></div>
+                </form>
+              </section>
+
+              <section class="bill-card bill-actions-card">
+                <div class="bill-card-heading"><div><span class="bill-step">02</span><div><h3>Next actions</h3><p>Only bills that require attention.</p></div></div><span class="bill-card-symbol">!</span></div>
+                <div id="brBillActions" class="bill-action-list"></div>
+              </section>
+            </div>
+
+            <section class="bill-card bill-homes-card bill-monthly-homes">
+              <div class="bill-section-heading"><div><span class="eyebrow">Utilities by home</span><h3>Compare one category across every home</h3><p class="muted">Choose electricity, water, telecom, or another category. Cost and physical usage are shown separately for each home.</p></div><div class="bill-home-filter-context"><span id="brBillHomeFilterSummary" class="muted">Choose a category to compare homes</span><button type="button" id="brClearHomeFilter" class="secondary-button" hidden>Compare all homes</button></div></div>
+              <div id="brBillHomes" class="bill-home-list"></div>
+              <div id="brSelectedHomeDetail" class="bill-selected-home-detail"></div>
+            </section>
+
+            <section class="bill-card bill-utility-overview-card">
+              <div class="bill-section-heading"><div><span class="eyebrow">Cross-home comparison</span><h3>Where each utility costs the most</h3><p class="muted">Compare electricity, water, telecom, and other recurring categories across all apartments.</p></div></div>
+              <div id="brUtilityOverview" class="bill-utility-overview"></div>
+            </section>
+
+            <button type="button" class="bill-see-all-button" id="brShowLedgerBtn"><span>See all bills</span><small>Open the searchable yearly ledger</small><b>→</b></button>
+
+            <section class="bill-card bill-ledger-card" id="brBillLedgerCard" hidden>
+              <div class="bill-ledger-heading"><div><span class="eyebrow">03 · Records</span><h3>Bills ledger</h3><p class="muted" id="brBillLedgerContext">Every payment, due date, and source document in one place.</p></div><div class="bill-ledger-tools"><input id="brBillSearch" type="search" placeholder="Search provider, home, month…"><div id="brBillStatusFilters" class="bill-status-filters"><button type="button" data-status="all" class="active">All</button><button type="button" data-status="open">Open</button><button type="button" data-status="paid">Paid</button><button type="button" data-status="late">Late</button></div></div></div>
+              <div id="brBillLedger" class="bill-ledger-list"></div>
+              <div class="pagination-footer" id="brBillsPagination"></div>
+            </section>
+          </div>
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Bills & Expenses</div>
+              <h2>Per-apartment billing, monthly ledger, and instant OCR parsing.</h2>
+            </div>
+            <div class="topbar-actions">
+              <button type="button" class="primary-button" id="openAddBillModalBtn" style="font-weight: 700;">+ Add Manual Bill</button>
+              <button type="button" class="secondary-button" id="openManageApartmentsModalBtn" style="font-weight: 600;">⚙️ Apartments & Categories</button>
+            </div>
+          </div>
+
+          <section class="bills-command-bar">
+            <div>
+              <span class="eyebrow">Household finance command center</span>
+              <strong>Review what is due, then record payment in one click.</strong>
+              <p class="muted">Totals are normalized to your selected currency. Use an apartment card or status filter to narrow the ledger.</p>
+            </div>
+            <div class="bills-command-actions">
+              <button type="button" class="secondary-button" id="billsShowOpenBtn">Show open bills</button>
+              <button type="button" class="ghost-button" id="billsResetFiltersBtn">Reset filters</button>
+            </div>
+          </section>
+
+          <!-- Top Executive Metrics Bar -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;">
+            <div class="panel" style="padding: 16px 20px; display: flex; align-items: center; gap: 16px; border-radius: 14px;">
+              <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(239, 68, 68, 0.12); color: #ef4444; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 700;">💳</div>
+              <div>
+                <div class="muted" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">TOTAL OPEN / DUE</div>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--navy);" id="billsTotalDueVal">0 MKD</div>
+                <div class="muted" style="font-size: 0.78rem;" id="billsTotalDueSub">0 open bills</div>
+              </div>
+            </div>
+
+            <div class="panel" style="padding: 16px 20px; display: flex; align-items: center; gap: 16px; border-radius: 14px;">
+              <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(99, 91, 255, 0.12); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 700;">⚡</div>
+              <div>
+                <div class="muted" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">THIS MONTH SPEND</div>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--navy);" id="billsMonthSpendVal">0 MKD</div>
+                <div class="muted" style="font-size: 0.78rem;">Active month total</div>
+              </div>
+            </div>
+
+            <div class="panel" style="padding: 16px 20px; display: flex; align-items: center; gap: 16px; border-radius: 14px;">
+              <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(16, 185, 129, 0.12); color: #10b981; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 700;">🏢</div>
+              <div>
+                <div class="muted" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">APARTMENTS</div>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--navy);" id="billsAptsCountVal">0 Homes</div>
+                <div class="muted" style="font-size: 0.78rem;">Tracked locations</div>
+              </div>
+            </div>
+
+            <div class="panel" style="padding: 16px 20px; display: flex; align-items: center; gap: 16px; border-radius: 14px;">
+              <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(245, 158, 11, 0.12); color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 700;">✅</div>
+              <div>
+                <div class="muted" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">PAID BILLS</div>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--navy);" id="billsPaidCountVal">0 Paid</div>
+                <div class="muted" style="font-size: 0.78rem;">Settled ledger history</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Apartments Filter Bar -->
+          <div style="margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+              <h3 style="margin:0; font-size: 1.05rem;">Apartments</h3>
+              <span class="muted" style="font-size: 0.8rem;">Click apartment card to filter ledger</span>
+            </div>
+            <div class="apartment-cards-row" id="apartmentGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px;"></div>
+          </div>
+
+          <!-- Full-Width OCR Upload Banner -->
+          <section class="panel dropzone-panel" style="background: var(--bg); border: 2px dashed var(--border); padding: 20px 24px; border-radius: 14px; position: relative; overflow: hidden; margin-bottom: 20px;">
+            <div style="position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--primary), #818cf8);"></div>
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+              <div style="display: flex; align-items: center; gap: 14px; max-width: 600px;">
+                <div style="font-size: 2rem; background: var(--panel-soft); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border);">⚡</div>
+                <div>
+                  <h3 style="margin: 0 0 2px 0; font-size: 1.05rem;">Automatic Bill Upload & OCR</h3>
+                  <p class="muted" style="margin: 0; font-size: 0.83rem;">1. Choose a bill file · 2. Select its home · 3. Extract and review amount, month, due date, and consumption before it enters the ledger.</p>
+                </div>
+              </div>
+              <form id="uploadBillOcrForm" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--panel); padding: 10px 16px; border-radius: 10px; box-shadow: var(--shadow); border: 1px solid var(--border);">
+                <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.heic,.tif,.tiff,.webp" required style="max-width: 190px; font-size: 0.85rem;" />
+                <div style="width: 1px; height: 24px; background: var(--border);"></div>
+                <label style="display: flex; align-items: center; gap: 6px; margin: 0;">
+                  <span style="font-size: 0.82rem; font-weight: 600; color: var(--muted);">Home:</span>
+                  <select name="apartment_id" id="uploadBillApartmentSelect" style="min-width: 130px; padding: 5px 8px; font-size: 0.85rem;"></select>
+                </label>
+                <button type="submit" class="primary-button" id="uploadBillOcrSubmitBtn" style="padding: 6px 14px; font-size: 0.85rem; border-radius: 6px;">⚡ Extract</button>
+              </form>
+            </div>
+            <div id="uploadBillOcrStatus" class="muted" style="font-size: 0.82rem; margin-top: 8px;"></div>
+          </section>
+
+          <!-- Visual Charts & Analytics Section -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-bottom: 20px;">
+            <div class="panel" style="padding: 20px; border-radius: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <div>
+                  <h3 style="margin: 0 0 2px 0; font-size: 1rem;">Monthly cost by apartment</h3>
+                  <p class="muted" style="margin: 0; font-size: 0.78rem;">Total recorded bill cost over time; status is managed in the ledger.</p>
+                </div>
+              </div>
+              <div style="height: 220px; position: relative;">
+                <canvas id="aptSpendChart"></canvas>
+              </div>
+            </div>
+
+            <div class="panel" style="padding: 20px; border-radius: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <div>
+                  <h3 style="margin: 0 0 2px 0; font-size: 1rem;">Monthly cost by category</h3>
+                  <p class="muted" style="margin: 0; font-size: 0.78rem;">Water, electricity, heating, telecom, rent, and other recorded costs.</p>
+                </div>
+              </div>
+              <div style="height: 220px; position: relative;">
+                <canvas id="categoryAvgChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full-Width Spacious Bills Ledger Table -->
+          <section class="panel" style="border-radius: 14px;">
+            <div class="panel-head" style="margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <h3 style="margin: 0 0 2px 0;">Bills Ledger</h3>
+                <p class="muted" style="margin: 0; font-size: 0.85rem;">All bills stored in SQLite. Click status badge to toggle payment status.</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;" id="billStatusFilterPills">
+                <button type="button" class="filter-pill active" data-status="all">All</button>
+                <button type="button" class="filter-pill" data-status="open">Open</button>
+                <button type="button" class="filter-pill" data-status="paid">Paid</button>
+                <button type="button" class="filter-pill" data-status="late">Late</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" style="width: 100%;">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Apartment</th>
+                    <th>Category</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Comment</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="billsTable"></tbody>
+              </table>
+            </div>
+            <div class="pagination-footer" id="billsPagination"></div>
+          </section>
+        </section>
+
+        <section class="view" id="assetsView">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Assets & Warranties</div>
+              <h2>Household equipment, electronics, appliances & warranty tracking.</h2>
+            </div>
+            <div class="topbar-actions">
+              <button class="primary-button" id="newAssetBtn">+ Add Asset</button>
+            </div>
+          </div>
+
+          <div class="grid metrics-grid" id="assetStatsGrid">
+            <div class="metric-card">
+              <div class="metric-label">Total Assets</div>
+              <div class="metric-value" id="assetCountMetric">0</div>
+              <div class="metric-meta">Tracked items</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Portfolio Valuation</div>
+              <div class="metric-value" id="assetValuationMetric">€0.00</div>
+              <div class="metric-meta">Total purchase value</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Active Warranties</div>
+              <div class="metric-value" id="assetWarrantyMetric">0</div>
+              <div class="metric-meta">Under active coverage</div>
+            </div>
+          </div>
+
+          <div class="grid assets-grid" id="assetsGrid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 20px;">
+          </div>
+
+          <div style="margin-top: 32px;" id="warrantyDocsSection">
+            <div class="panel-head" style="margin-bottom: 12px;">
+              <div>
+                <div class="eyebrow">Document Vault</div>
+                <h3>Warranty & Equipment Documents</h3>
+                <p class="muted">Documents categorized under Warranty or Insurance in your document library.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Issue Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="warrantyDocsTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings View -->
+        <!-- Settings View -->
+        <section class="view" id="settingsView">
+          <div class="view-header" style="margin-bottom: 20px;">
+            <div>
+              <span class="muted" style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;" data-i18n="nav_settings">Settings</span>
+              <h2 style="margin: 4px 0 0 0; font-size: 1.5rem; font-weight: 800;" data-i18n="settings_view_title">Settings & System Control Center</h2>
+              <p class="muted" style="margin: 4px 0 0 0; font-size: 0.85rem;" data-i18n="settings_view_sub">Manage visual appearance, localization, security passcode, housing units, and system backups.</p>
+            </div>
+          </div>
+
+          <!-- Settings Tab Navigation -->
+          <div style="display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 24px; flex-wrap: wrap;" id="settingsNavTabs">
+            <button type="button" class="tab-button active" data-tab="general" style="padding: 8px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; border: none; background: var(--primary); color: white; display: flex; align-items: center; gap: 8px;">
+              <span>🎨</span> <span data-i18n="tab_appearance_locale">Appearance & Locale</span>
+            </button>
+            <button type="button" class="tab-button" data-tab="security" style="padding: 8px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--panel); color: var(--navy); display: flex; align-items: center; gap: 8px;">
+              <span>🔒</span> <span data-i18n="tab_security">Security & Passcode</span>
+            </button>
+            <button type="button" class="tab-button" data-tab="backups" style="padding: 8px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--panel); color: var(--navy); display: flex; align-items: center; gap: 8px;">
+              <span>📦</span> <span data-i18n="tab_backups">Data & Dossier Backups</span>
+            </button>
+            <button type="button" class="tab-button" data-tab="housing" style="padding: 8px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--panel); color: var(--navy); display: flex; align-items: center; gap: 8px;">
+              <span>🏢</span> <span data-i18n="tab_housing">Housing & Categories</span>
+            </button>
+            <button type="button" class="tab-button" data-tab="system" style="padding: 8px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--panel); color: var(--navy); display: flex; align-items: center; gap: 8px;">
+              <span>⚙️</span> <span data-i18n="tab_system">System & Diagnostics</span>
+            </button>
+          </div>
+
+          <!-- Tab Content Sections -->
+          <div id="settingsTabContent">
+            
+            <!-- 1. Appearance & Locale Tab -->
+            <div class="settings-tab-panel" id="settingsTabGeneral">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+                
+                <section class="panel" style="padding: 24px; border-radius: 16px; box-shadow: var(--shadow);">
+                  <div class="panel-head" style="margin-bottom: 18px;">
+                    <div>
+                      <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                        <span>🎨</span> <span data-i18n="sec_appearance_title">Visual Appearance & Theme</span>
+                      </h3>
+                      <p class="muted" style="margin: 4px 0 0 0; font-size: 0.82rem;" data-i18n="sec_appearance_sub">Customize visual styles, dark mode, and interface color scheme.</p>
+                    </div>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;">
+                    <div id="settingsThemeLightCard" style="border: 2px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; background: #ffffff; transition: all 0.2s;" onclick="setTheme('light')">
+                      <div style="font-size: 2rem; margin-bottom: 6px;">☀️</div>
+                      <strong style="color: #0f172a; display: block; font-size: 0.95rem;">Light Mode</strong>
+                      <span class="muted" style="font-size: 0.75rem; color: #64748b;">Clean crisp light UI</span>
+                    </div>
+                    <div id="settingsThemeDarkCard" style="border: 2px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; background: #0f172a; color: white; transition: all 0.2s;" onclick="setTheme('dark')">
+                      <div style="font-size: 2rem; margin-bottom: 6px;">🌙</div>
+                      <strong style="color: #f8fafc; display: block; font-size: 0.95rem;">Dark Mode</strong>
+                      <span class="muted" style="font-size: 0.75rem; color: #94a3b8;">High contrast dark UI</span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="panel" style="padding: 24px; border-radius: 16px; box-shadow: var(--shadow);">
+                  <div class="panel-head" style="margin-bottom: 18px;">
+                    <div>
+                      <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                        <span>🌐</span> <span data-i18n="sec_locale_title">Language & Regional Locale</span>
+                      </h3>
+                      <p class="muted" style="margin: 4px 0 0 0; font-size: 0.82rem;" data-i18n="sec_locale_sub">Configure application language, date representation, and primary currency.</p>
+                    </div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 16px;">
+                    <label>
+                      <span style="font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 6px;" data-i18n="lbl_system_lang">System Language</span>
+                      <select id="settingsLangSelect" class="form-control" style="width: 100%; padding: 10px 14px; font-weight: 700; border-radius: 10px; border: 1px solid var(--border); background: var(--panel);">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="mk">🇲🇰 Македонски</option>
+                        <option value="el">🇬🇷 Ελληνικά</option>
+                        <option value="sq">🇦🇱 Shqip</option>
+                        <option value="de">🇩🇪 Deutsch</option>
+                        <option value="es">🇪🇸 Español</option>
+                        <option value="fr">🇫🇷 Français</option>
+                      </select>
+                    </label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                      <label>
+                        <span style="font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 6px;" data-i18n="lbl_date_format">Date Format</span>
+                        <select id="settingsDateFormatSelect" class="form-control" style="width: 100%; padding: 10px 14px; font-weight: 700; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft);">
+                          <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                          <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                          <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span style="font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 6px;" data-i18n="lbl_primary_currency">Primary Currency</span>
+                        <select id="settingsCurrencySelect" class="form-control" style="width: 100%; padding: 10px 14px; font-weight: 700; border-radius: 10px; border: 1px solid var(--border); background: var(--panel);">
+                          <option value="MKD">MKD (Денари)</option>
+                          <option value="EUR">EUR (€)</option>
+                          <option value="USD">USD ($)</option>
+                          <option value="CHF">CHF</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!-- 2. Security Tab -->
+            <div class="settings-tab-panel" id="settingsTabSecurity" hidden>
+              <section class="panel" style="padding: 24px; border-radius: 16px; max-width: 600px; box-shadow: var(--shadow);">
+                <div class="panel-head" style="margin-bottom: 18px;">
+                  <div>
+                    <h3 style="margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                      <span>🔒</span> <span data-i18n="sec_security_title">App Security & Passcode Lock</span>
+                    </h3>
+                    <p class="muted" style="margin: 4px 0 0 0; font-size: 0.82rem;" data-i18n="sec_security_sub">Protect your household documents, passports, and records with a 4-digit PIN passcode.</p>
+                  </div>
+                </div>
+                <div style="background: var(--panel-soft); padding: 20px; border-radius: 14px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 16px; margin-top: 14px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                      <strong style="font-size: 0.95rem; color: var(--navy); display: block;" data-i18n="lbl_pin_lock">4-Digit Passcode Lock</strong>
+                      <span id="pinStatusMsg" class="muted" style="font-size: 0.82rem;">PIN lock is currently inactive.</span>
+                    </div>
+                    <button type="button" class="primary-button" id="enablePinToggleBtn" style="font-weight: 700; padding: 8px 18px;">Set PIN</button>
+                  </div>
+                  <button type="button" class="secondary-button" id="lockAppNowBtn" style="width: 100%; font-weight: 700; color: #dc2626; border-color: rgba(220,38,38,0.3); padding: 10px;" hidden>🔒 Lock App Now</button>
+                  <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                    <span><strong>Public View Privacy Mode</strong><small class="muted" style="display:block;">Blur financial and identity values until hovered.</small></span>
+                    <input type="checkbox" id="privacyModeToggle" />
+                  </label>
+                </div>
+              </section>
+            </div>
+
+            <!-- 3. Dossier Backups Tab -->
+            <div class="settings-tab-panel" id="settingsTabBackups" hidden>
+              <section class="panel" style="padding: 24px; border-radius: 16px; max-width: 650px; box-shadow: var(--shadow);">
+                <div class="panel-head" style="margin-bottom: 18px;">
+                  <div>
+                    <h3 style="margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                      <span>📦</span> <span data-i18n="sec_backups_title">Household Dossier Backups</span>
+                    </h3>
+                    <p class="muted" style="margin: 4px 0 0 0; font-size: 0.82rem;" data-i18n="sec_backups_sub">Export or restore complete household JSON data packets for safe offline backup.</p>
+                  </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+                  <div style="border: 1px solid var(--border); border-radius: 14px; padding: 20px; background: var(--panel-soft); text-align: center;">
+                    <div style="font-size: 2.2rem; margin-bottom: 8px;">📥</div>
+                    <h4 style="margin: 0 0 6px 0;" data-i18n="btn_export_dossier">Export Dossier</h4>
+                    <p class="muted" style="font-size: 0.78rem; margin: 0 0 14px 0;">Download all documents, members, bills, and settings as JSON.</p>
+                    <button type="button" class="primary-button" id="exportDossierBtn" style="width: 100%; font-weight: 700;">Download JSON</button>
+                    <button type="button" class="secondary-button" id="settingsBackupDatabaseBtn" style="width: 100%; font-weight: 700; margin-top:8px;">Backup SQLite Database</button>
+                  </div>
+
+                  <div style="border: 1px solid var(--border); border-radius: 14px; padding: 20px; background: var(--panel-soft); text-align: center; position: relative;">
+                    <div style="font-size: 2.2rem; margin-bottom: 8px;">📤</div>
+                    <h4 style="margin: 0 0 6px 0;" data-i18n="btn_import_dossier">Import Dossier</h4>
+                    <p class="muted" style="font-size: 0.78rem; margin: 0 0 14px 0;">Restore records from a backup JSON file.</p>
+                    <button type="button" class="secondary-button" style="width: 100%; font-weight: 700;">Select File</button>
+                    <input type="file" id="importDossierFileInput" accept=".json,.zip" style="position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;" />
+                  </div>
+                </div>
+                <div class="muted" id="importStatusMsg" style="font-size: 0.82rem; text-align: center; margin-top: 14px;"></div>
+              </section>
+            </div>
+
+            <!-- 4. Housing & Categories Tab -->
+            <div class="settings-tab-panel" id="settingsTabHousing" hidden>
+              <section class="panel" style="padding: 24px; border-radius: 16px; box-shadow: var(--shadow);">
+                <div class="panel-head" style="margin-bottom: 18px;">
+                  <div>
+                    <h3 style="margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                      <span>🏢</span> <span data-i18n="sec_housing_title">Housing Units & Document Categories</span>
+                    </h3>
+                    <p class="muted" style="margin: 4px 0 0 0; font-size: 0.82rem;" data-i18n="sec_housing_sub">Customize apartments, properties, and document categories across your workspace.</p>
+                  </div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-top: 16px;">
+                  
+                  <div style="border: 1px solid var(--border); padding: 18px; border-radius: 14px; background: var(--panel-soft);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                      <h4 style="margin: 0; font-size: 0.95rem; display: flex; align-items: center; gap: 6px;">
+                        <span>🏠</span> <span data-i18n="lbl_housing_units">Housing Units (Apartments)</span>
+                      </h4>
+                      <button type="button" class="primary-button" id="settingsAddAptBtn" style="font-size: 0.8rem; padding: 4px 12px; font-weight: 700;">➕ Add Unit</button>
+                    </div>
+                    <div id="settingsAptList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                  </div>
+
+                  <div style="border: 1px solid var(--border); padding: 18px; border-radius: 14px; background: var(--panel-soft);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                      <h4 style="margin: 0; font-size: 0.95rem; display: flex; align-items: center; gap: 6px;">
+                        <span>🏷️</span> <span data-i18n="lbl_doc_categories">Bill & Document Categories</span>
+                      </h4>
+                      <button type="button" class="primary-button" id="settingsAddCatBtn" style="font-size: 0.8rem; padding: 4px 12px; font-weight: 700;">➕ Add Category</button>
+                    </div>
+                    <div id="settingsCatList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                  </div>
+
+                </div>
+              </section>
+            </div>
+
+            <!-- 5. System & Diagnostics Tab -->
+            <div class="settings-tab-panel" id="settingsTabSystem" hidden>
+              <section class="panel" style="padding: 24px; border-radius: 16px; max-width: 700px; box-shadow: var(--shadow);">
+                <div class="panel-head" style="margin-bottom: 18px;">
+                  <div>
+                    <h3 style="margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                      <span>⚙️</span> <span data-i18n="sec_system_title">System Health & Storage Maintenance</span>
+                    </h3>
+                    <p class="muted" style="margin: 4px 0 0 0; font-size: 0.82rem;" data-i18n="sec_system_sub">Local filesystem storage paths, database diagnostics, and cache maintenance.</p>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 14px; font-size: 0.88rem; margin-top: 14px;">
+                  <div style="background: var(--panel-soft); padding: 16px; border-radius: 12px; border: 1px solid var(--border); display: grid; gap: 10px;">
+                    <div style="display: flex; justify-content: space-between;"><strong>Database File:</strong> <code style="color: var(--primary);">data/archiveos.sqlite3</code></div>
+                    <div style="display: flex; justify-content: space-between;"><strong>Uploads Directory:</strong> <code>data/uploads/</code></div>
+                    <div style="display: flex; justify-content: space-between;"><strong>Photos Directory:</strong> <code>data/photos/</code></div>
+                    <div style="display: flex; justify-content: space-between;"><strong>OCR Pipeline Engine:</strong> <span class="chip" style="background:#dcfce7; color:#15803d; font-weight:700;">Multi-lingual Tesseract + Vision Active</span></div>
+                  </div>
+                  <div style="background: var(--panel-soft); padding: 16px; border-radius: 12px; border: 1px solid var(--border); display: grid; gap: 10px;">
+                    <div>
+                      <strong>Local ML Document Understanding</strong>
+                      <p class="muted" style="margin: 4px 0 0; font-size: 0.8rem;">Optional private enrichment for document context, dates, categories, people, and life events. OCR still works without a model.</p>
+                    </div>
+                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px;">
+                      <select id="settingsMlProvider" class="form-control" aria-label="Local ML provider">
+                        <option value="auto">Auto · local Ollama</option>
+                        <option value="ollama">Ollama</option>
+                        <option value="disabled">Disabled</option>
+                      </select>
+                      <input id="settingsMlModel" class="form-control" value="llama3.2:3b" placeholder="Ollama model" aria-label="Local ML model" />
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <button type="button" class="secondary-button" id="settingsMlSaveBtn">Save ML settings</button>
+                      <button type="button" class="secondary-button" id="settingsMlTestBtn">Check local model</button>
+                      <span id="settingsMlStatus" class="muted" style="font-size: 0.8rem;" aria-live="polite">Not checked</span>
+                    </div>
+                  </div>
+                  <div class="data-quality-center">
+                    <div class="data-quality-head">
+                      <div><strong>OCR language dictionaries</strong><p class="muted">Greek, Macedonian, English, Albanian, German, Spanish, and French are available. Changes reprocess the archive in the background.</p></div>
+                      <button type="button" class="secondary-button" id="settingsOcrSaveBtn">Save OCR settings</button>
+                    </div>
+                    <input id="settingsOcrLanguages" class="form-control" value="ell+mkd+eng+sqi+deu+spa+fra" aria-label="OCR language dictionaries" />
+                    <span id="settingsOcrStatus" class="muted" style="font-size: 0.8rem;" aria-live="polite">ell + mkd + eng + sqi + deu + spa + fra</span>
+                  </div>
+                  <div class="data-quality-center">
+                    <div class="data-quality-head">
+                      <div><strong>Expiration alert window</strong><p class="muted">Show identity documents in red and on the dashboard only when they are expired or within this many days.</p></div>
+                      <select id="settingsExpiryAlertDays" class="form-control" aria-label="Expiration alert window">
+                        <option value="30">30 days</option><option value="45">45 days</option><option value="60">60 days</option><option value="90">90 days</option><option value="120">120 days</option><option value="180">180 days</option>
+                      </select>
+                    </div>
+                    <span id="settingsExpiryAlertStatus" class="muted" aria-live="polite">60 days</span>
+                  </div>
+                  <div class="data-quality-center" id="dataQualityCenter">
+                    <div class="data-quality-head">
+                      <div>
+                        <strong>Data quality center</strong>
+                        <p class="muted">Find missing names, dates, family links, and duplicate candidates before they affect your timeline.</p>
+                      </div>
+                      <button type="button" class="secondary-button" id="dataQualityRefreshBtn">Refresh</button>
+                    </div>
+                    <div id="dataQualitySummary" class="data-quality-summary">Checking archive quality…</div>
+                    <div id="dataQualityList" class="data-quality-list"></div>
+                  </div>
+                  <div class="data-quality-center">
+                    <div class="data-quality-head">
+                      <div><strong>Background reprocessing</strong><p class="muted">Re-run OCR and local ML after changing recognition or model settings.</p></div>
+                      <button type="button" class="primary-button" id="settingsReprocessBtn">Reprocess archive</button>
+                    </div>
+                    <div id="settingsReprocessStatus" class="data-quality-summary">Idle</div>
+                  </div>
+                  <div style="margin-top: 8px;">
+                    <button type="button" class="secondary-button" id="storageCleanupBtn" style="font-weight: 700; width: 100%; padding: 10px;">🧹 Purge Orphaned Cache Files</button>
+                    <span id="cleanupStatusMsg" style="font-size: 0.82rem; display: block; text-align: center; margin-top: 6px;" class="muted"></span>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+          </div>
+        </section>
+        </section>
+      </main>
+    </div>
+
+    <!-- Command Palette Overlay -->
+    <div class="cmd-palette-overlay" id="commandPalette" hidden>
+      <div class="cmd-palette-dialog">
+        <div class="cmd-palette-search">
+          <span style="font-size: 1.2rem;">🔍</span>
+          <input id="cmdPaletteInput" type="text" placeholder="Search documents, OCR, family, bills, assets or type a action..." />
+          <kbd style="padding: 2px 6px; border-radius: 4px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.75rem; color: var(--muted);">ESC</kbd>
+        </div>
+        <div class="cmd-palette-results" id="cmdPaletteResults">
+        </div>
+      </div>
+    </div>
+
+    <!-- Document & OCR Viewer Drawer Modal -->
+    <div class="doc-viewer-overlay" id="docViewerModal" hidden>
+      <div class="doc-viewer-drawer">
+        <div class="doc-viewer-header">
+          <div>
+            <h2 id="docViewerTitle" style="margin: 0; font-size: 1.25rem;">Document Detail</h2>
+            <div id="docViewerMeta" class="muted" style="font-size: 0.85rem; margin-top: 4px;"></div>
+          </div>
+          <button type="button" class="icon-button" id="closeDocViewerBtn">✕</button>
+        </div>
+        <div class="doc-viewer-body" id="docViewerBody" style="padding:0; overflow:hidden; flex:1;">
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="packetSplitModal" hidden>
+      <div class="modal-drawer packet-split-dialog" role="dialog" aria-modal="true" aria-labelledby="packetSplitTitle">
+        <div class="modal-head">
+          <div>
+            <h3 id="packetSplitTitle">Multiple documents detected</h3>
+            <p class="muted" id="packetSplitMessage">This PDF contains multiple pages. It may be a packet containing separate records.</p>
+          </div>
+          <button type="button" class="icon-button" id="closePacketSplitBtn" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body packet-split-body">
+          <div class="packet-split-callout"><strong>Review before continuing</strong><span>Keep the original packet, or create separate PDFs so each certificate has its own record and timeline.</span></div>
+          <label><span>Page groups</span><input id="packetSplitGroups" type="text" placeholder="Example: [[1,2],[3],[4,5]]" /><small class="muted">Every page must be included exactly once. Leave empty to create one PDF per page.</small></label>
+          <label class="packet-split-check"><input id="packetSplitRemoveSource" type="checkbox" checked /><span>Replace the original packet after the split</span></label>
+          <div id="packetSplitStatus" class="muted" aria-live="polite"></div>
+          <div class="actions-row packet-split-actions">
+            <button type="button" class="secondary-button" id="keepPacketAsOneBtn">Keep as one document</button>
+            <button type="button" class="primary-button" id="splitPacketConfirmBtn">Split into separate PDFs</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="duplicateReviewModal" hidden>
+      <div class="modal-drawer duplicate-review-dialog" role="dialog" aria-modal="true" aria-labelledby="duplicateReviewTitle">
+        <div class="modal-head">
+          <div><h3 id="duplicateReviewTitle">Review duplicate candidates</h3><p class="muted">Each comparison identifies the original record and the newly detected copy. Different filenames do not count as duplicates.</p></div>
+          <button type="button" class="icon-button" id="closeDuplicateReviewBtn" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body" id="duplicateReviewBody"></div>
+      </div>
+    </div>
+
+    <!-- Asset Add/Edit Modal -->
+    <div class="cmd-palette-overlay" id="assetModal" hidden>
+      <div class="cmd-palette-dialog" style="max-width: 520px;">
+        <div class="doc-viewer-header">
+          <h2 id="assetModalTitle" style="margin: 0;">Add Home Asset</h2>
+          <button class="ghost-button" id="closeAssetModalBtn" style="font-size: 1.2rem;">✕</button>
+        </div>
+        <form id="assetForm" style="padding: 20px; display: grid; gap: 12px;">
+          <input type="hidden" name="id" id="assetFormId" />
+          <label>
+            <span>Item Name *</span>
+            <input name="name" required placeholder="e.g. Bosch Washing Machine" />
+          </label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <label>
+              <span>Category</span>
+              <select name="category">
+                <option value="electronics">Electronics</option>
+                <option value="appliances">Appliances</option>
+                <option value="vehicles">Vehicles</option>
+                <option value="furniture">Furniture</option>
+                <option value="tools">Tools</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label>
+              <span>Serial Number</span>
+              <input name="serial_number" placeholder="SN-12345" />
+            </label>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <label>
+              <span>Purchase Date</span>
+              <input name="purchase_date" type="date" />
+            </label>
+            <label>
+              <span>Warranty Expiry</span>
+              <input name="warranty_expiry" type="date" />
+            </label>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <label>
+              <span>Purchase Price (€)</span>
+              <input name="purchase_price" type="number" step="0.01" placeholder="0.00" />
+            </label>
+            <label>
+              <span>Location / Room</span>
+              <input name="location" placeholder="e.g. Kitchen, Garage" />
+            </label>
+          </div>
+          <label>
+            <span>Notes</span>
+            <textarea name="notes" rows="2" placeholder="Model, store, warranty terms..."></textarea>
+          </label>
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+            <button type="button" class="secondary-button" id="cancelAssetModalBtn">Cancel</button>
+            <button type="submit" class="primary-button">Save Asset</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Document Workspace Modal Popup -->
+    <div class="cmd-palette-overlay" id="docWorkspaceModal" hidden>
+      <div class="cmd-palette-dialog doc-workspace-popup" style="max-width: 840px; width: 92%;">
+        <div class="modal-head" style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 style="margin: 0;" id="docWorkspaceModalTitle">Batch Upload Workspace</h3>
+            <p class="muted" style="margin: 0; font-size: 0.8rem;">Upload first, then let background OCR classify every file.</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="chip-row" id="documentStatusChips"></div>
+            <button type="button" class="icon-button" id="closeDocWorkspaceModalBtn" style="font-size: 1.4rem; cursor: pointer; border: none; background: none; color: var(--muted); padding: 0 6px;">×</button>
+          </div>
+        </div>
+        <div style="padding: 20px; overflow-y: auto; max-height: 80vh;">
+          <form id="documentForm" class="form-grid">
+            <input type="hidden" name="document_id" id="documentId" />
+            <input type="hidden" name="extracted_json" id="documentExtractedJson" />
+            <!-- Drag & Drop Zone -->
+            <div class="full upload-dropzone" id="docDropZone" style="border: 2px dashed var(--primary); border-radius: 16px; padding: 24px; text-align: center; background: var(--panel-soft); cursor: pointer; transition: all 0.2s; position: relative;">
+              <input id="documentFile" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.heic,.tif,.tiff,.webp" multiple style="position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer; z-index: 10;" />
+              <div style="font-size: 2.2rem; margin-bottom: 6px;">☁️</div>
+              <strong style="color: var(--navy); font-size: 1rem; display: block;">Drag & Drop Documents or Screenshots Here</strong>
+              <div class="muted" style="font-size: 0.8rem; margin-top: 4px;">Drop a screenshot from your desktop, paste one with ⌘/Ctrl+V, or browse · PDF, PNG, JPG, HEIC, TIFF, WEBP · 50MB per file</div>
+              <div style="display: flex; gap: 6px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
+                <span class="chip" style="font-size: 0.72rem; padding: 2px 8px;">PDF</span>
+                <span class="chip" style="font-size: 0.72rem; padding: 2px 8px;">PNG</span>
+                <span class="chip" style="font-size: 0.72rem; padding: 2px 8px;">JPG</span>
+                <span class="chip" style="font-size: 0.72rem; padding: 2px 8px;">HEIC</span>
+                <span class="chip" style="font-size: 0.72rem; padding: 2px 8px;">WEBP</span>
+                <span class="chip" style="font-size: 0.72rem; padding: 2px 8px; background: rgba(99,91,255,0.1); color: var(--primary);">⚡ Auto OCR</span>
+              </div>
+            </div>
+            <div class="full batch-upload-actions">
+              <button type="button" class="secondary-button" id="browseBatchFilesBtn">Browse Files</button>
+              <button type="button" class="secondary-button" id="scanWithCameraBtn">Scan with Camera</button>
+              <input id="cameraCaptureInput" type="file" accept="image/*" capture="environment" multiple hidden />
+            </div>
+            <section class="full batch-progress-panel" id="batchProgressPanel" hidden>
+              <div class="batch-progress-head">
+                <div><strong id="batchProgressStatus">Preparing uploads…</strong><small id="batchProgressMeta"></small></div>
+                <strong id="batchProgressPercent">0%</strong>
+              </div>
+              <div class="progress-track"><span id="batchOverallProgress"></span></div>
+              <div class="batch-file-list" id="batchFileList"></div>
+            </section>
+
+            <div class="full document-summary" id="documentSelectedSummary">
+              No document selected yet. Drop a file above or click a record from the library to edit it.
+            </div>
+            <div class="full suggestion-box" id="documentSuggestions">
+              Drop a file and ArchiveOS will auto-detect whether it is a bill, certificate, contract, passport, or something else.
+            </div>
+            <div class="full suggestion-box critical-review-box" id="documentCriticalReview" hidden></div>
+            <div class="full suggestion-box subtle" id="documentDetectedFields">
+              Detected values will appear here after OCR runs.
+            </div>
+            <details class="full ocr-content-panel" id="documentOcrContent">
+              <summary>
+                <span>Text extracted from inside the document</span>
+                <small id="documentOcrCount">0 characters</small>
+              </summary>
+              <pre id="documentOcrText">Run OCR to see the text read from the document itself.</pre>
+            </details>
+            <div class="full section-subhead">
+              <h4>Core fields</h4>
+              <p class="muted">Primary fields for record management.</p>
+            </div>
+            <label>
+              <span>Title</span>
+              <input name="title" type="text" placeholder="Birth certificate of..." />
+            </label>
+            <label>
+              <span>Document type</span>
+              <select name="document_type" id="documentTypeSelect" class="form-control" style="width: 100%; padding: 8px 12px; border-radius: 8px; font-weight: 600; border: 1px solid var(--border); background: var(--panel);">
+                <option value="general">General Document</option>
+                <option value="birth_certificate">Birth Certificate (Извод МКР)</option>
+                <option value="marriage_certificate">Marriage Certificate (Извод МКВ)</option>
+                <option value="death_certificate">Death Certificate (Извод МКУ)</option>
+                <option value="identity_card">Identity Card (Лична карта)</option>
+                <option value="passport">Passport (Пасош)</option>
+                <option value="citizenship_record">Citizenship Record (Државјанство)</option>
+                <option value="utility_bill">Utility Bill (Сметка / Фактура)</option>
+                <option value="invoice">Invoice (Фактура)</option>
+                <option value="tax_document">Tax Document (Даночен)</option>
+                <option value="lease_agreement">Lease Agreement (Закуп)</option>
+                <option value="insurance_policy">Insurance Policy (Осигурување)</option>
+                <option value="warranty">Warranty (Гаранција)</option>
+                <option value="contract">Contract (Договор)</option>
+                <option value="receipt">Receipt (Сметка)</option>
+              </select>
+            </label>
+            <label>
+              <span>Category</span>
+              <select name="category" id="documentCategorySelect" class="form-control" style="width: 100%; padding: 8px 12px; border-radius: 8px; font-weight: 600; border: 1px solid var(--border); background: var(--panel);">
+                <option value="civil">civil (граѓански)</option>
+                <option value="identity">identity (идентитет)</option>
+                <option value="bill">bill / utility (сметки)</option>
+                <option value="financial">financial (финансии)</option>
+                <option value="home">home (дом)</option>
+                <option value="insurance">insurance (осигурување)</option>
+                <option value="medical">medical (медицински)</option>
+                <option value="auto">auto (возило)</option>
+                <option value="legal">legal (правен)</option>
+                <option value="general">general (општо)</option>
+              </select>
+            </label>
+            <label>
+              <span>Issue date</span>
+              <input name="issue_date" type="date" />
+            </label>
+            <label>
+              <span>Expiration date</span>
+              <input name="expiration_date" type="date" />
+            </label>
+            <label>
+              <span>Document number</span>
+              <input name="document_number" type="text" placeholder="ID / certificate / reference number" />
+            </label>
+            <div class="full">
+              <div class="field-head">
+                <span>Link to family member(s)</span>
+              </div>
+              <div id="documentLinkedMembersSummary" class="document-linked-members-summary"></div>
+              <div class="member-pick-grid" id="documentMemberList"></div>
+            </div>
+            <div class="full">
+              <div class="field-head">
+                <span>Detected and custom fields</span>
+                <div style="display: flex; gap: 6px;">
+                  <button type="button" class="secondary-button subtle-button" id="removeAllCustomFieldsButton" style="color: #dc2626; border-color: rgba(220, 38, 38, 0.25);">Clear all fields</button>
+                  <button type="button" class="secondary-button subtle-button" id="addCustomFieldButton">Add field</button>
+                </div>
+              </div>
+              <div class="custom-fields" id="documentCustomFields"></div>
+            </div>
+            <label class="full">
+              <span>Notes</span>
+              <textarea name="notes" rows="3" placeholder="Source, page reference, or context"></textarea>
+            </label>
+            <div class="full actions-row">
+              <button type="submit" class="primary-button" id="saveDocumentButton">Save document</button>
+              <button type="button" class="secondary-button" id="suggestButton" style="font-weight: 600;">⚡ Read file & Extract OCR</button>
+              <button type="button" class="secondary-button" id="previewPdfBtn" style="font-weight: 600;">📄 Preview PDF</button>
+              <button type="button" class="secondary-button" id="clearDocumentButton">Clear</button>
+              <button type="button" class="danger-button" id="deleteDocumentButton">Delete</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Member Documents Modal -->
+    <div class="modal-backdrop" id="memberDocsModal" hidden>
+      <div class="modal-drawer" style="max-width: 900px;">
+        <div class="modal-head">
+          <div>
+            <h3 id="memberDocsModalTitle">Documents for Family Member</h3>
+            <p class="muted" id="memberDocsModalSub">All linked certificates, passports, IDs, and paperwork.</p>
+          </div>
+          <button type="button" class="icon-button" id="closeMemberDocsModalBtn">✕</button>
+        </div>
+        <div class="modal-body member-docs-modal-body" id="memberDocsModalBody">
+          <div class="table-wrap" id="memberDocsAllView">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Type</th>
+                  <th>Category</th>
+                  <th>Issue Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="memberDocsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Bill Modal -->
+    <div class="modal-backdrop" id="addBillModal" hidden>
+      <div class="modal-drawer" style="max-width: 650px;">
+        <div class="modal-head">
+          <div>
+            <h3>Add Monthly Bill Entry</h3>
+            <p class="muted">Track amount, due date, payment state, and notes.</p>
+          </div>
+          <button type="button" class="icon-button" id="closeAddBillModalBtn">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 20px;">
+          <form id="billForm" class="form-grid">
+            <label>
+              <span>Apartment *</span>
+              <select name="apartment_id" id="billApartmentSelect"></select>
+            </label>
+            <label>
+              <span>Category *</span>
+              <select name="category_id" id="billCategorySelect"></select>
+            </label>
+            <label>
+              <span>Bill month *</span>
+              <input name="bill_month" type="month" required />
+            </label>
+            <label>
+              <span>Due date *</span>
+              <input name="due_date" type="date" required autocomplete="off" />
+            </label>
+            <label>
+              <span>Amount *</span>
+              <input name="amount" type="number" min="0" step="0.01" placeholder="0.00" required />
+            </label>
+            <label>
+              <span>Status *</span>
+              <select name="status">
+                <option value="open">Open</option>
+                <option value="paid">Paid</option>
+                <option value="late">Late</option>
+              </select>
+            </label>
+            <label class="full">
+              <span>Comment</span>
+              <textarea name="comment" rows="3" placeholder="Meter reading, payment method, reminders, etc."></textarea>
+            </label>
+            <div class="full actions-row" style="margin-top: 10px;">
+              <button type="submit" class="primary-button">Save bill entry</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Bill Entry Modal Popup -->
+    <div class="modal-backdrop" id="editBillModal" hidden>
+      <div class="modal-drawer" style="max-width: 650px;">
+        <div class="modal-head">
+          <div>
+            <h3>Edit Bill Record</h3>
+            <p class="muted">Correct amount, currency, due date, home, or payment status.</p>
+          </div>
+          <button type="button" class="icon-button" id="closeEditBillModalBtn">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 20px;">
+          <form id="editBillForm" class="form-grid">
+            <input type="hidden" name="bill_id" id="editBillId" />
+            <label>
+              <span>Home / Apartment *</span>
+              <select name="apartment_id" id="editBillApartmentSelect"></select>
+            </label>
+            <label>
+              <span>Category / Provider *</span>
+              <select name="category_id" id="editBillCategorySelect"></select>
+            </label>
+            <label>
+              <span>Bill month *</span>
+              <input name="bill_month" id="editBillMonth" type="month" required />
+            </label>
+            <label>
+              <span>Due date *</span>
+              <input name="due_date" id="editBillDueDate" type="date" required autocomplete="off" />
+            </label>
+            <label>
+              <span>Amount *</span>
+              <input name="amount" id="editBillAmount" type="number" min="0" step="0.01" placeholder="0.00" required />
+            </label>
+            <label>
+              <span>Currency *</span>
+              <select name="currency" id="editBillCurrency">
+                <option value="MKD">MKD (Денари)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="USD">USD ($)</option>
+              </select>
+            </label>
+            <label>
+              <span>Status *</span>
+              <select name="status" id="editBillStatus">
+                <option value="open">Open</option>
+                <option value="paid">Paid</option>
+                <option value="late">Late</option>
+              </select>
+            </label>
+            <label class="full">
+              <span>Comment / Correction note</span>
+              <textarea name="comment" id="editBillComment" rows="3" placeholder="e.g. Corrected from total balance to current monthly charge"></textarea>
+            </label>
+            <div class="full actions-row" style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+              <button type="button" class="danger-button" id="deleteEditBillBtn" style="padding: 8px 16px; border-radius: 8px; border: 1px solid #ef4444; background: #fee2e2; color: #b91c1c; font-weight: 700; cursor: pointer;">Delete bill</button>
+              <button type="submit" class="primary-button">Save changes</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add/Edit Family Member Modal Popup -->
+    <div class="modal-backdrop" id="familyMemberModal" hidden>
+      <div class="modal-drawer" style="max-width: 650px;">
+        <div class="modal-head">
+          <div>
+            <h3 id="familyMemberModalTitle">Add Family Member</h3>
+            <p class="muted">Manage member profile, relation, birth date, and cropped avatar photo.</p>
+          </div>
+          <button type="button" class="icon-button" id="closeFamilyMemberModalBtn">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 20px;">
+          <form id="familyForm" class="form-grid">
+            <input type="hidden" name="member_id" />
+            <label>
+              <span>Full name *</span>
+              <input name="full_name" type="text" required placeholder="e.g. Vasil Konevski" />
+            </label>
+            <label class="full">
+              <span>Alternative names / surnames</span>
+              <input name="aliases" type="text" placeholder="e.g. Ivana Stefanova, Ivana Petrova" />
+              <small class="muted">Use commas for childhood surnames, maiden names, or spelling variants.</small>
+            </label>
+            <label>
+              <span>Relation</span>
+              <input name="relation" type="text" placeholder="Father, grandmother, etc." />
+            </label>
+            <label>
+              <span>Birth date</span>
+              <input name="birth_date" type="date" autocomplete="off" />
+            </label>
+            <div class="full avatar-form-section" style="display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: var(--panel-soft); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 4px;">
+              <div class="avatar-preview-container" id="familyPhotoAvatarContainer" style="position: relative; width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #818cf8); padding: 2px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); flex-shrink: 0; overflow: hidden; cursor: pointer;" title="Click to crop photo">
+                <img id="familyPhotoPreview" src="" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--panel); display: none;" />
+                <div id="familyPhotoInitials" style="width: 100%; height: 100%; border-radius: 50%; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 700; color: var(--primary);">👤</div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px; flex: 1;">
+                <div style="font-weight: 700; font-size: 0.9rem; color: var(--text);">Profile Photo</div>
+                <div class="muted" style="font-size: 0.78rem;" id="familyPhotoSubtext">Upload photo or crop existing face for clean avatar.</div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="primary-button" id="cropCurrentPhotoBtn" style="padding: 5px 12px; font-size: 0.8rem; font-weight: 600; display: none;">
+                    ✂️ Crop Face
+                  </button>
+                  <label class="secondary-button" id="selectPhotoLabel" style="padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <span id="selectPhotoText">📷 Select & Crop Photo</span>
+                    <input type="file" id="familyPhotoFileInput" accept="image/*" style="display: none;" />
+                  </label>
+                  <button type="button" class="secondary-button subtle-button" id="removeFamilyPhotoBtn" style="padding: 5px 10px; font-size: 0.8rem; color: #dc2626; border-color: rgba(220, 38, 38, 0.3); display: none;">🗑️ Remove</button>
+                </div>
+              </div>
+            </div>
+            <label class="full">
+              <span>Notes</span>
+              <textarea name="notes" rows="3" placeholder="Known documents, citizenship status, places, remarks"></textarea>
+            </label>
+            <div class="full dynamic-profile-fields">
+              <div class="dynamic-profile-fields-head">
+                <div>
+                  <strong>Additional profile details</strong>
+                  <p class="muted">Add any field you need—phone, email, address, workplace, or another value.</p>
+                </div>
+                <button type="button" class="secondary-button" id="addFamilyProfileFieldBtn">＋ Add field</button>
+              </div>
+              <div id="familyProfileFields" class="dynamic-profile-field-list"></div>
+              <input type="hidden" name="profile_fields" id="familyProfileFieldsJson" value="{}" />
+            </div>
+            <div class="full actions-row">
+              <button type="submit" class="primary-button" id="saveFamilyButton">Save member</button>
+              <button type="button" class="secondary-button" id="cancelFamilyModalBtn">Cancel</button>
+              <button type="button" class="danger-button" id="deleteFamilyButton">Delete member</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manage Apartments & Categories Modal -->
+    <div class="modal-backdrop" id="manageApartmentsModal" hidden>
+      <div class="modal-drawer" style="max-width: 750px;">
+        <div class="modal-head">
+          <div>
+            <h3>Manage Homes & Categories</h3>
+            <p class="muted">View home details, edit housing profiles, and manage bill categories.</p>
+          </div>
+          <button type="button" class="icon-button" id="closeManageApartmentsModalBtn">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 24px; display: grid; gap: 24px; background: var(--bg);">
+          <section class="panel" style="margin: 0; padding: 20px; box-shadow: var(--shadow);">
+            <div class="panel-head" style="margin-bottom: 16px;">
+              <div>
+                <h4 id="apartmentFormTitle" style="margin: 0;">Add Apartment</h4>
+                <p class="muted" style="margin: 4px 0 0;">Create a home profile, or select an existing home below to edit it.</p>
+              </div>
+            </div>
+            <div id="manageApartmentsList" style="display: grid; gap: 10px; margin-bottom: 18px;"></div>
+            <form id="apartmentForm" class="form-grid">
+              <label>
+                <span>Name *</span>
+                <input name="name" type="text" placeholder="e.g. Apartment Kisela Voda" required />
+              </label>
+              <label>
+                <span>Address</span>
+                <input name="address" type="text" placeholder="Street name, city" />
+              </label>
+              <label class="full">
+                <span>Notes</span>
+                <textarea name="notes" rows="2" placeholder="Meter numbers, rent details"></textarea>
+              </label>
+              <div class="full" style="display: flex; justify-content: flex-end; margin-top: 8px;">
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <button type="button" class="secondary-button" id="cancelApartmentEditBtn" hidden>Cancel edit</button>
+                  <button type="submit" class="primary-button" id="apartmentFormSubmitBtn" style="padding: 10px 24px; border-radius: 8px;">Save apartment</button>
+                </div>
+              </div>
+            </form>
+            <div id="apartmentFormStatus" class="muted" role="status" style="margin-top: 10px;"></div>
+          </section>
+
+          <section class="panel" style="margin: 0; padding: 20px; box-shadow: var(--shadow);">
+            <div class="panel-head" style="margin-bottom: 16px;">
+              <div>
+                <h4 style="margin: 0;">Add Bill Category</h4>
+              </div>
+            </div>
+            <form id="categoryForm" class="form-grid">
+              <label>
+                <span>Company / Category Name *</span>
+                <input name="name" id="categoryNameInput" type="text" placeholder="e.g. EVN, Telekom, Vodovod, Rent..." required />
+              </label>
+              <label>
+                <span>Badge Color</span>
+                <div class="color-picker-wrapper" style="margin-top: 4px;">
+                  <input name="color" type="color" value="#1f4b99" id="categoryColorPicker" />
+                  <div class="color-picker-swatch" id="categoryColorSwatch" style="background-color: #1f4b99;"></div>
+                </div>
+              </label>
+              <label class="full">
+                <span>Company Logo Image URL</span>
+                <input name="logo_url" id="categoryLogoUrlInput" type="url" placeholder="https://domain.com/logo.png (leave blank to auto-detect EVN/Telekom)" />
+              </label>
+              <label class="full">
+                <span>Upload Custom Logo File</span>
+                <input name="logo" type="file" accept="image/*" />
+              </label>
+              <div class="full" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; flex-wrap: wrap; gap: 10px;">
+                <div class="muted" style="font-size: 0.78rem;">💡 Auto-detects logos for EVN, Telekom, Vodovod, A1, etc.</div>
+                <button type="submit" class="primary-button" style="padding: 10px 24px; border-radius: 8px;">Save Company Category</button>
+              </div>
+            </form>
+            <div style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px;">
+              <div class="eyebrow" style="margin-bottom: 10px;">Active Categories</div>
+              <div id="billCategoriesList" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+
+
+    <!-- Interactive Image & Face Cropper Modal -->
+    <div class="cmd-palette-overlay" id="cropperModal" hidden>
+      <div class="cmd-palette-dialog" style="max-width: 580px; width: 92vw;">
+        <div class="doc-viewer-header">
+          <h3 style="margin:0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">✂️ Crop Profile Photo</h3>
+          <button type="button" class="icon-button" id="closeCropperModalBtn">✕</button>
+        </div>
+        <div style="padding: 20px;">
+          <div style="max-height: 360px; min-height: 240px; width: 100%; background: #0f172a; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;">
+            <img id="cropperImage" src="" style="max-width: 100%; display: block;" alt="To Crop" />
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="secondary-button subtle-button" id="cropRotateLeftBtn" title="Rotate Left">↺ Rotate</button>
+              <button type="button" class="secondary-button subtle-button" id="cropRotateRightBtn" title="Rotate Right">↻ Rotate</button>
+              <button type="button" class="secondary-button subtle-button" id="cropZoomInBtn" title="Zoom In">🔍+</button>
+              <button type="button" class="secondary-button subtle-button" id="cropZoomOutBtn" title="Zoom Out">🔍-</button>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="secondary-button" id="cancelCropBtn">Cancel</button>
+              <button type="button" class="primary-button" id="applyCropBtn" style="padding: 8px 20px; font-weight: 700;">✂️ Crop & Save Photo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="hiddenUploadTrigger" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.webp" hidden />
+    <!-- App PIN Lock Modal Overlay -->
+    <div class="cmd-palette-overlay" id="pinOverlayModal" hidden style="z-index: 9999; background: var(--bg); align-items: center; justify-content: center;">
+      <div class="panel" style="max-width: 360px; width: 90%; text-align: center; padding: 32px 24px; border-radius: 20px; box-shadow: var(--shadow-lg);">
+        <div style="font-size: 3rem; margin-bottom: 8px;">🔐</div>
+        <h3 style="margin: 0 0 6px 0; font-size: 1.3rem; font-weight: 800;">ArchiveOS Protected</h3>
+        <p class="muted" style="margin: 0 0 20px 0; font-size: 0.85rem;">Enter your 4-digit PIN passcode to unlock your family vault.</p>
+        <input type="password" id="pinOverlayInput" maxlength="4" placeholder="••••" class="form-control" style="width: 160px; margin: 0 auto 16px auto; padding: 12px; text-align: center; font-size: 1.6rem; letter-spacing: 8px; border-radius: 12px;" />
+        <div id="pinOverlayErrorMsg" style="color: #dc2626; font-size: 0.83rem; margin-bottom: 12px;" hidden>Invalid PIN. Try again.</div>
+        <button type="button" class="primary-button" id="unlockAppBtn" style="width: 100%; justify-content: center; padding: 12px; font-weight: 700;">Unlock ArchiveOS</button>
+      </div>
+    </div>
+    <!-- Add Milestone / Event Modal -->
+    <div class="cmd-palette-overlay" id="milestoneModal" hidden>
+      <div class="cmd-palette-dialog" style="max-width: 540px;">
+        <div class="doc-viewer-header">
+          <h2 style="margin: 0; font-size: 1.2rem;">➕ Add Milestone / Event</h2>
+          <button class="ghost-button" id="closeMilestoneModalBtn" style="font-size: 1.2rem;">✕</button>
+        </div>
+        <form id="milestoneForm" style="padding: 20px; display: grid; gap: 12px;">
+          <label>
+            <span style="font-weight: 700; font-size: 0.85rem;">Milestone Title *</span>
+            <input name="title" required placeholder="e.g. Purchased Apartment in Ohrid" class="form-control" style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--panel);" />
+          </label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <label>
+              <span style="font-weight: 700; font-size: 0.85rem;">Primary Person</span>
+              <select name="primary_person_id" id="milestonePersonSelect" class="form-control" style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--panel);"></select>
+            </label>
+            <label>
+              <span style="font-weight: 700; font-size: 0.85rem;">Event Date</span>
+              <input name="exact_date" type="date" class="form-control" style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--panel);" />
+            </label>
+          </div>
+          <label>
+            <span style="font-weight: 700; font-size: 0.85rem;">Location</span>
+            <input name="location_name" placeholder="e.g. Ohrid, Macedonia" class="form-control" style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--panel);" />
+          </label>
+          <label>
+            <span style="font-weight: 700; font-size: 0.85rem;">Description</span>
+            <textarea name="description" rows="2" placeholder="Key details about this milestone..." class="form-control" style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--panel);"></textarea>
+          </label>
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+            <button type="button" class="secondary-button" id="cancelMilestoneModalBtn">Cancel</button>
+            <button type="submit" class="primary-button" style="font-weight: 700;">Save Milestone</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </body>
+</html>

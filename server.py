@@ -29,7 +29,13 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
-DATA_DIR = Path(os.environ.get("ARCHIVEOS_DATA_DIR", ROOT / "data")).resolve()
+IS_VERCEL = "VERCEL" in os.environ or "AWS_LAMBDA_FUNCTION_NAME" in os.environ
+if IS_VERCEL:
+    DATA_DIR = Path("/tmp/archiveos_data")
+else:
+    DATA_DIR = Path(os.environ.get("ARCHIVEOS_DATA_DIR", ROOT / "data")).resolve()
+
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR = DATA_DIR / "uploads"
 PHOTO_DIR = DATA_DIR / "photos"
 INBOX_DIR = DATA_DIR / "inbox"
@@ -37,6 +43,9 @@ BACKUP_DIR = DATA_DIR / "backups"
 CACHE_DIR = DATA_DIR / "cache"
 HANDOVER_DIR = DATA_DIR / "handovers"
 DB_PATH = DATA_DIR / "archiveos.sqlite3"
+
+for d in (UPLOAD_DIR, PHOTO_DIR, INBOX_DIR, BACKUP_DIR, CACHE_DIR, HANDOVER_DIR):
+    d.mkdir(parents=True, exist_ok=True)
 
 SYSTEM_WORKSPACE = "default"
 SERVER_VERSION = "2.0.1"

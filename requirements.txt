@@ -1,0 +1,2 @@
+# ArchiveOS Python dependencies
+# Uses Python standard library (sqlite3, http, json, re, urllib, cgi)
